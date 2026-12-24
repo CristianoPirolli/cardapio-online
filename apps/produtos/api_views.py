@@ -10,14 +10,15 @@
 # GET        /api/produtos/?search=pizza          → Busca por nome/descrição
 # =============================================================================
 
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Count, Q
+from apps.core.permissions import DonoEscreveTodosLeem, GravaSoNoProprioEstabelecimento
 from .models import Categoria, Produto
 from .serializers import CategoriaSerializer, ProdutoSerializer
 
 
-class CategoriaViewSet(viewsets.ModelViewSet):
+class CategoriaViewSet(GravaSoNoProprioEstabelecimento, viewsets.ModelViewSet):
     """
     ViewSet para CRUD de categorias via API.
 
@@ -39,7 +40,7 @@ class CategoriaViewSet(viewsets.ModelViewSet):
         )
     )
     serializer_class = CategoriaSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [DonoEscreveTodosLeem]
     filterset_fields = ['restaurante', 'ativo', 'eh_pizza']
     search_fields = ['nome']
     ordering_fields = ['ordem', 'nome']
@@ -52,7 +53,7 @@ class CategoriaViewSet(viewsets.ModelViewSet):
         return queryset
 
 
-class ProdutoViewSet(viewsets.ModelViewSet):
+class ProdutoViewSet(GravaSoNoProprioEstabelecimento, viewsets.ModelViewSet):
     """
     ViewSet para CRUD de produtos via API.
 
@@ -77,7 +78,7 @@ class ProdutoViewSet(viewsets.ModelViewSet):
 
     queryset = Produto.objects.select_related('categoria', 'restaurante').all()
     serializer_class = ProdutoSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [DonoEscreveTodosLeem]
     filterset_fields = ['restaurante', 'categoria', 'disponivel', 'destaque']
     search_fields = ['nome', 'descricao']
     ordering_fields = ['preco', 'nome', 'criado_em']

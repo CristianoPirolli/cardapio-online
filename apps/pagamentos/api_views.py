@@ -12,6 +12,7 @@ from rest_framework.decorators import api_view, permission_classes, throttle_cla
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
+from apps.core.permissions import apenas_do_usuario
 from apps.pedidos.models import Pedido
 from apps.core.throttles import PagamentoCreateThrottle
 from .models import Pagamento
@@ -28,8 +29,11 @@ class PagamentoViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Pagamento.objects.all()
     serializer_class = PagamentoSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
     filterset_fields = ['pedido', 'status', 'gateway']
+
+    def get_queryset(self):
+        return apenas_do_usuario(super().get_queryset(), self.request.user, 'pedido__restaurante')
 
 
 @api_view(['POST'])
