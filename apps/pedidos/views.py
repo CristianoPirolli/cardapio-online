@@ -20,6 +20,7 @@ from django.views.decorators.http import require_POST
 
 from apps.restaurantes.models import Restaurante, TamanhoPizza
 from apps.produtos.models import Produto
+from .access import exigir_acesso
 from .geocoding import reverse_geocode
 from .models import Pedido
 from .services import (
@@ -582,6 +583,7 @@ def acompanhar_pedido(request, pedido_id):
         Pedido.objects.select_related('restaurante'),
         id=pedido_id
     )
+    exigir_acesso(request, pedido)
 
     # BFS (Cap. 6): informações de progresso
     nomes_status = dict(Pedido.STATUS_CHOICES)
@@ -609,9 +611,10 @@ def acompanhar_pedido_status(request, pedido_id):
     ao invés de todos os campos do model. Reduz transferência de dados.
     """
     pedido = get_object_or_404(
-        Pedido.objects.only('id', 'status'),
+        Pedido.objects.select_related('restaurante'),
         id=pedido_id
     )
+    exigir_acesso(request, pedido)
     return JsonResponse({
         'status': pedido.status,
         'status_display': pedido.get_status_display(),

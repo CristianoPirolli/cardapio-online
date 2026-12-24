@@ -7,6 +7,7 @@ from django.conf import settings
 
 from pywebpush import webpush, WebPushException
 
+from .access import url_acompanhar
 from .whatsapp import get_whatsapp_adapter
 
 logger = logging.getLogger(__name__)
@@ -113,7 +114,7 @@ class NotificationService:
             return
 
         site_url = getattr(settings, 'SITE_URL', '').rstrip('/')
-        acompanhar_url = f'{site_url}/pedidos/{pedido.id}/acompanhar/'
+        acompanhar_url = f'{site_url}{url_acompanhar(pedido.id)}'
 
         if pedido.status == 'entrega':
             mensagem = (

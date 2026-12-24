@@ -28,6 +28,7 @@ from apps.restaurantes.models import Restaurante
 
 from .forms import ChavePixForm, RejeicaoPIXForm, MOTIVOS_REJEICAO
 from .models import ChavePix, Pagamento, PagamentoRevisaoHistorico
+from apps.pedidos.access import com_assinatura, pode_ver_pedido
 from .services import criar_pagamento_pix_manual, confirmar_pix_manual, rejeitar_pix_manual
 
 logger = logging.getLogger(__name__)
@@ -79,7 +80,10 @@ def pagamento_pix_manual(request, pedido_id):
     pix_key_masked = _mascarar_chave_pix(pix_key_tipo, pix_key) if pix_key else ''
     feature_whatsapp_link = getattr(settings, 'FEATURE_WHATSAPP_LINK', False)
 
-    pedido_url = request.build_absolute_uri()
+    # O link salvo pelo cliente leva a assinatura; para estranhos, não
+    pedido_url = request.build_absolute_uri(request.path)
+    if pode_ver_pedido(request, pedido):
+        pedido_url = com_assinatura(pedido_url, pedido.id)
 
     return render(request, 'pagamentos/pagamento.html', {
         'pedido': pedido,

@@ -10,12 +10,14 @@
 
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from django.db.models import Prefetch
 
 from apps.restaurantes.models import Restaurante
 from apps.produtos.models import Produto
+from apps.core.permissions import DonoDoEstabelecimento, apenas_do_usuario, eh_dono
 from apps.core.throttles import PedidoCreateThrottle
 from .models import Pedido, ItemPedido
 from .serializers import PedidoSerializer, CriarPedidoSerializer
@@ -43,9 +45,21 @@ class PedidoViewSet(viewsets.ModelViewSet):
         Prefetch('itens', queryset=ItemPedido.objects.select_related('produto'))
     ).all()
     serializer_class = PedidoSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [DonoDoEstabelecimento]
     filterset_fields = ['restaurante', 'status', 'pago', 'tipo_entrega']
     ordering_fields = ['criado_em', 'total']
+
+    def get_permissions(self):
+        # Fazer um pedido é público; consultar e alterar, só o estabelecimento
+        if self.action == 'create':
+            return [permissions.AllowAny()]
+        return super().get_permissions()
+
+    def perform_update(self, serializer):
+        destino = serializer.validated_data.get('restaurante')
+        if destino and not eh_dono(self.request.user, destino):
+            raise PermissionDenied('Este estabelecimento não é seu.')
+        serializer.save()
 
     def get_throttles(self):
         if self.action == 'create':
@@ -54,6 +68,8 @@ class PedidoViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        if self.action != 'create':
+            queryset = apenas_do_usuario(queryset, self.request.user)
         # Regra de negócio: operações de consulta do estabelecimento só enxergam pedidos pagos.
         if self.action in ('list', 'retrieve', 'status', 'partial_update', 'update'):
             queryset = queryset.filter(pago=True)

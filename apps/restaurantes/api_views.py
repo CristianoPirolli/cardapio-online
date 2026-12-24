@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 from rest_framework import status as drf_status
 from django.shortcuts import get_object_or_404
 from .models import Restaurante
+from apps.core.permissions import DonoDoEstabelecimento
 from .serializers import RestauranteSerializer
 from apps.core.algorithms import calcular_distancia_km, zona_entrega_para_distancia
 
@@ -78,7 +79,7 @@ class RestauranteViewSet(viewsets.ModelViewSet):
         """Ao criar, define o proprietário como o usuário autenticado."""
         serializer.save(proprietario=self.request.user)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=['get'], permission_classes=[DonoDoEstabelecimento])
     def metricas(self, request, pk=None):
         """
         GET /api/restaurantes/{id}/metricas/

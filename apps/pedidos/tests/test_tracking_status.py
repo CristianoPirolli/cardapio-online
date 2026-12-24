@@ -44,6 +44,11 @@ class PedidoTrackingStatusTests(TestCase):
             pago=False,
         )
 
+    def _como_cliente(self, pedido):
+        sessao = self.client.session
+        sessao['pedidos_cliente'] = [pedido.id]
+        sessao.save()
+
     def test_customer_status_mapping(self):
         casos = [
             ('aguardando', 'aguardando_pix', 'pix'),
@@ -71,6 +76,7 @@ class PedidoTrackingStatusTests(TestCase):
 
     def test_endpoint_retorna_customer_status_e_terminal_false(self):
         pedido = self._criar_pedido(status='preparo')
+        self._como_cliente(pedido)
 
         response = self.client.get(reverse('acompanhar_pedido_status', args=[pedido.id]))
 
@@ -83,6 +89,7 @@ class PedidoTrackingStatusTests(TestCase):
 
     def test_endpoint_retorna_terminal_true_para_concluido(self):
         pedido = self._criar_pedido(status='concluido')
+        self._como_cliente(pedido)
 
         response = self.client.get(reverse('acompanhar_pedido_status', args=[pedido.id]))
 
